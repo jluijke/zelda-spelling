@@ -41,31 +41,9 @@ import { mountParentDashboard } from './parent/dashboard'
 import { creditSeconds, describe as describePacing } from './game/pacing'
 
 const root = document.getElementById('app') as HTMLElement
-/**
- * The reading voice, chosen by ear in the parent dashboard. Per device, like
- * the music setting: which voices exist depends on the machine, so a choice
- * made on one is meaningless on another and must not travel in the save file.
- */
-const VOICE_KEY = 'zsq.voice'
-
-function storedVoice(): string | undefined {
-  try {
-    return localStorage.getItem(VOICE_KEY) ?? undefined
-  } catch {
-    return undefined
-  }
-}
-
-function rememberVoice(name: string | undefined): void {
-  try {
-    if (name) localStorage.setItem(VOICE_KEY, name)
-    else localStorage.removeItem(VOICE_KEY)
-  } catch {
-    // Storage unavailable; the choice just will not be remembered.
-  }
-}
-
-const speech = new WebSpeechEngine(storedVoice())
+// The reading voice is the clearest one the browser offers, chosen by the
+// engine itself; there is no setting for it.
+const speech = new WebSpeechEngine()
 
 let state: SaveData = load()
 let world: World | undefined
@@ -906,7 +884,6 @@ function openParentDashboard(): void {
   const closeDashboard = mountParentDashboard(root, {
     save: state,
     speech,
-    onVoiceChosen: rememberVoice,
     onImport: (imported) => {
       closeDashboard()
       // An import can land mid-exercise, and the engine and barrier it leaves

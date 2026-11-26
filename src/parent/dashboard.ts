@@ -26,10 +26,8 @@ const STATUS_LABEL: Record<MasteryStatus, string> = {
 
 export interface DashboardOptions {
   save: SaveData
-  /** The live engine: the picker has to list voices and speak through them. */
+  /** The live engine, so the panel can name the voice in use and play it. */
   speech: SpeechEngine
-  /** Remember a voice chosen by ear, per device. */
-  onVoiceChosen: (name: string | undefined) => void
   onImport: (save: SaveData) => void
   /** Wipe everything and start the quest again. */
   onReset: () => void
@@ -204,42 +202,21 @@ export function mountParentDashboard(root: HTMLElement, options: DashboardOption
 
   // --- the voice ---------------------------------------------------------
   //
-  // Which voices exist differs on every machine, and how good they sound cannot
-  // be judged from code — so the real answer is to let a parent hear a few and
-  // choose. The default is a best guess at quality; this overrides it.
-  const available = options.speech.voices()
-  const voiceNote = el('p', { class: 'q-hint-line' })
-
-  const voiceSelect = el('select', { class: 'voice-select' },
-    available.map((voice) =>
-      el('option', { value: voice.name, ...(voice.name === options.speech.chosenVoiceName() ? { selected: 'true' } : {}) },
-        [`${voice.name} — ${voice.lang}`]),
-    ),
-  )
-  voiceSelect.addEventListener('change', () => {
-    options.speech.useVoice(voiceSelect.value)
-    options.onVoiceChosen(voiceSelect.value)
-    voiceNote.textContent = `Now speaking with ${voiceSelect.value}.`
-  })
-
+  // The game picks the clearest voice the browser offers, quality first and
+  // accent second, and there is nothing to choose here: the panel only says
+  // which it is and lets you hear it.
+  const chosen = options.speech.chosenVoiceName()
+  const voiceNote = el('p', { class: 'q-hint-line voice-note' }, [
+    chosen
+      ? `The words are read by ${chosen}, the clearest voice this browser offers.`
+      : 'This browser is offering no speech voices at all, so nothing can be read aloud. ' +
+        'On a Mac, Chrome or Safari have them; check the system voice settings if not.',
+  ])
   const hearIt = button('Hear it', () => {
-    options.speech.useVoice(voiceSelect.value || undefined)
     // Three beats and a soft ending: a bad voice gives itself away at once.
     speakWord(options.speech, 'fantastic')
   }, { class: 'btn btn-audio' })
-
-  const voiceRow = available.length > 0
-    ? el('div', { class: 'dash-actions' }, [voiceSelect, hearIt])
-    : el('p', { class: 'q-hint-line' }, [
-        'This browser is offering no speech voices at all, so nothing can be read aloud. ' +
-          'On a Mac, Chrome or Safari have them; check the system voice settings if not.',
-      ])
-
-  if (available.length > 0) {
-    voiceNote.textContent =
-      `Currently speaking with ${options.speech.chosenVoiceName() ?? 'the default voice'}. ` +
-      'Press Hear it, and pick whichever is clearest.'
-  }
+  const voiceRow = chosen ? el('div', { class: 'dash-actions' }, [hearIt]) : el('div')
 
   const close = button('Close', () => {
     panel.remove()

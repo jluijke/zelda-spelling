@@ -19,7 +19,7 @@ words.
 ## The voice
 
 - Use the browser's built-in speech (`window.speechSynthesis`). No API, no
-  files, works offline, and the voice is a user setting the parent can change.
+  files, works offline. The voice is not a setting: the game picks it.
 - Pick the voice by quality first and accent second. Refuse any voice that is
   not English, and refuse the novelty voices macOS ships (Bubbles, Grandma,
   Zarvox and friends) outright. Prefer known clear voices by name: Google UK
@@ -40,8 +40,8 @@ words.
 - Word then sentence: speak the word, and on its `end` event wait about 320 ms,
   then speak the sentence at normal rate. Chain on the end event, never on a
   guessed timer, or a slow word gets cut off by the sentence behind it.
-- Offer a voice picker in a parent panel, listing every usable English voice
-  best first, and remember the choice per device.
+- No voice picker. A parent panel names the voice in use and has a "Hear it"
+  button, so a bad pick is noticed, but the choice stays with the ranking.
 
 ## Slower
 

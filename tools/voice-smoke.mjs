@@ -45,7 +45,7 @@ await page.addInitScript(() => {
 })
 
 await page.goto(BASE, { waitUntil: 'networkidle' })
-await page.evaluate(() => { localStorage.removeItem('zsq.save'); localStorage.removeItem('zsq.voice') })
+await page.evaluate(() => { localStorage.removeItem('zsq.save') })
 await page.reload({ waitUntil: 'networkidle' })
 await page.getByRole('button', { name: /begin your quest/i }).click()
 await page.waitForSelector('.game-canvas')
@@ -55,30 +55,24 @@ const chosen = await page.evaluate(() => window.zsq.speech.chosenVoiceName())
 check('it does not pick a joke voice', !/grandma|grandpa|rocko|eddy|flo|zarvox/i.test(chosen ?? ''))
 check('it picks the clearest voice, not the first Australian one', chosen === 'Google UK English Female')
 
-// The picker itself.
+// The parent panel names the pick and offers nothing to choose.
 await page.keyboard.press('Control+Shift+P')
 await page.waitForSelector('.dashboard', { timeout: 8000 })
-const options = await page.locator('.voice-select option').allTextContents()
-check('the picker lists the usable voices', options.length > 0)
-check('best first', (options[0] ?? '').startsWith('Google UK English Female'))
-check('and hides the joke voices entirely', !options.some((o) => /grandma|rocko|zarvox/i.test(o)))
-check('and the German one', !options.some((o) => /deutsch/i.test(o)))
+const options = await page.locator('.voice-select').count()
+check('there is no voice picker', options === 0)
+const note = (await page.locator('.voice-note').textContent()) ?? ''
+check('the panel names the voice in use', note.includes('Google UK English Female'))
 check('there is a way to hear it', await page.getByRole('button', { name: /hear it/i }).isVisible())
-await page.screenshot({ path: `${OUT}/V01-voice-picker.png`, fullPage: true })
+await page.screenshot({ path: `${OUT}/V01-voice-note.png`, fullPage: true })
 
-// Choosing by ear sticks, per device, and survives a reload.
-await page.selectOption('.voice-select', 'Karen')
-await page.waitForTimeout(200)
-check('choosing a voice takes effect at once',
-  (await page.evaluate(() => window.zsq.speech.chosenVoiceName())) === 'Karen')
-check('and is remembered', (await page.evaluate(() => localStorage.getItem('zsq.voice'))) === 'Karen')
-
+// Nothing about the voice is stored: the pick is made afresh on every load.
 await page.reload({ waitUntil: 'networkidle' })
 await page.getByRole('button', { name: /continue|begin/i }).click()
 await page.waitForSelector('.game-canvas')
 await page.waitForTimeout(300)
-check('and honoured after a reload, over the default',
-  (await page.evaluate(() => window.zsq.speech.chosenVoiceName())) === 'Karen')
+check('and the same voice is picked again after a reload',
+  (await page.evaluate(() => window.zsq.speech.chosenVoiceName())) === 'Google UK English Female')
+check('with nothing written to storage for it', (await page.evaluate(() => localStorage.getItem('zsq.voice'))) === null)
 
 console.log(JSON.stringify({ chosen, options, failures, errors }, null, 2))
 for (const f of failures) console.log(`  FAILED: ${f}`)

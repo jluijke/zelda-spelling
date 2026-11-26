@@ -102,26 +102,17 @@ check('and every shop barrier opened', everything.gates > beforeKit.gates)
 
 // --------------------------------------------------------------- the voice
 //
-// Headless Chromium offers no speech voices at all, so this is the degraded
-// case: it must say so plainly rather than showing an empty dropdown that
-// looks broken.
+// The voice is the engine's own pick and there is nothing to choose. Headless
+// Chromium offers no speech voices at all, so this is the degraded case: the
+// panel must say so plainly.
 const voiceText = (await page.locator('.dashboard').textContent()) ?? ''
-if ((await page.locator('.voice-select').count()) === 0) {
-  check('with no voices, it says so rather than showing an empty picker',
-    voiceText.includes('no speech voices'))
+check('there is no voice picker', (await page.locator('.voice-select').count()) === 0)
+if (voiceText.includes('no speech voices')) {
+  check('with no voices, it says so', true)
 } else {
-  check('the voice picker lists something', (await page.locator('.voice-select option').count()) > 0)
+  check('it names the voice in use', /read by .+, the clearest voice/.test(voiceText))
   check('and offers a way to hear it', await page.getByRole('button', { name: /hear it/i }).isVisible())
 }
-
-// A voice chosen by ear is remembered per device, never in the save file.
-await page.evaluate(() => localStorage.setItem('zsq.voice', 'Google UK English Female'))
-const savedVoice = await page.evaluate(() => ({
-  stored: localStorage.getItem('zsq.voice'),
-  inSave: JSON.stringify(JSON.parse(localStorage.getItem('zsq.save') ?? '{}')).includes('Google UK'),
-}))
-check('the chosen voice is remembered', savedVoice.stored === 'Google UK English Female')
-check('and kept out of the progress file', savedVoice.inSave === false)
 
 await page.getByRole('button', { name: /close/i }).click()
 await page.waitForTimeout(250)

@@ -37,9 +37,7 @@ export interface SpeechEngine {
   voiceName(): string
   /** Every usable English voice, best first. */
   voices(): SpeechSynthesisVoice[]
-  /** Override the chosen voice by name; undefined restores the best guess. */
-  useVoice(name: string | undefined): void
-  /** Name of the voice in use, for remembering the choice. */
+  /** Name of the voice in use. */
   chosenVoiceName(): string | undefined
   /**
    * Browsers refuse to speak before the user has interacted with the page.
@@ -135,15 +133,12 @@ export function bestVoice<T extends VoiceLike>(voices: readonly T[]): T | undefi
 
 export class WebSpeechEngine implements SpeechEngine {
   private voice: SpeechSynthesisVoice | undefined
-  /** Chosen by ear in the parent dashboard, and remembered per device. */
-  private preferred: string | undefined
   private primed = false
   /** Bumped by every new request, so an old sequence stops chaining. */
   private turn = 0
   private readonly synth: SpeechSynthesis | undefined
 
-  constructor(preferredVoice?: string) {
-    this.preferred = preferredVoice
+  constructor() {
     this.synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined
     if (!this.synth) return
     this.pickVoice()
@@ -156,14 +151,6 @@ export class WebSpeechEngine implements SpeechEngine {
     const voices = this.synth.getVoices()
     if (voices.length === 0) return
 
-    // A voice chosen by ear in the parent dashboard beats any guess made here.
-    if (this.preferred) {
-      const chosen = voices.find((v) => v.name === this.preferred)
-      if (chosen) {
-        this.voice = chosen
-        return
-      }
-    }
     // Never fall back to voices[0]: on a machine with no English voice at all
     // that used to pick, say, a German one and read English words in it.
     this.voice = bestVoice(voices)
@@ -176,12 +163,6 @@ export class WebSpeechEngine implements SpeechEngine {
       .getVoices()
       .filter((v) => scoreVoice(v) >= 0)
       .sort((a, b) => scoreVoice(b) - scoreVoice(a))
-  }
-
-  /** Use this voice from now on. Pass undefined to go back to the best guess. */
-  useVoice(name: string | undefined): void {
-    this.preferred = name
-    this.pickVoice()
   }
 
   /** The voice actually in use, by name, or undefined if there is none. */
@@ -287,7 +268,6 @@ export class SilentSpeechEngine implements SpeechEngine {
   voices(): SpeechSynthesisVoice[] {
     return []
   }
-  useVoice(): void {}
   chosenVoiceName(): string | undefined {
     return undefined
   }
