@@ -162,6 +162,13 @@ lost.
 
 ## For the parent
 
+**A printable guide** for when he is stuck lives at
+<https://jluijke.github.io/zelda-spelling/parents-guide.pdf>: controls, the
+spelling screen, the parent panel, quick answers ("where are the monsters?",
+"I died at the airlock"), then every guardian's route, every hidden door and
+every screen of all three levels. It is built from the game's own map data by
+`tools/build-parents-guide.mjs` after the atlas, and checked into `public/`.
+
 **The reading voice** is not a setting. The game picks the clearest voice the
 browser offers — quality first, accent only as a tie-break — because macOS
 ships novelty voices (Grandma, Grandpa, Rocko) in every English locale
